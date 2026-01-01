@@ -1,3 +1,4 @@
+import { rowHeight } from "@/assets/data/constants";
 import CButton from "@/components/CButton";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { formatToCurrency } from "@/libs/formatter";
@@ -10,13 +11,21 @@ import {
   resetEmployees,
 } from "@/redux/features/employeeSlice";
 import { TEmployee } from "@/types/employee";
-import { Space, TableProps, Tooltip, UploadProps } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ColumnDef,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Space, Tooltip, UploadProps } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaPenToSquare, FaTrash } from "react-icons/fa6";
 
 const useDashboard = () => {
-  const [data, setData] = useState<TEmployee[]>([]);
-  const [isDataLoading, setIsDataLoading] = useState(true);
   const [isModalAddOpen, setIsModalAddOpen] = useState(false);
   const [isModalEditOpen, setIsModalEditOpen] = useState(false);
   const [isModalDeleteOpen, setIsModalDeleteOpen] = useState(false);
@@ -24,12 +33,18 @@ const useDashboard = () => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showProgress, setShowProgress] = useState(false);
+  const [globalFilter, setGlobalFilter] = useState("");
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [pagination, setPagination] = useState({
+    pageIndex: 0,
+    pageSize: 50,
+  });
 
   const dispatch = useAppDispatch();
 
   const {
-    employees,
-    isEmployeesLoading,
+    employees: data,
+    isEmployeesLoading: isDataLoading,
 
     isEmployeeDeleteLoading,
     employeeDeleteSuccess,
@@ -73,7 +88,7 @@ const useDashboard = () => {
         eventSource.close();
 
         notif.success({
-          description: `CSV Import Finished, total rows: ${data.total}`,
+          description: `CSV Import Finished, total rows: ${data.processed}`,
         });
 
         const timeout = setTimeout(() => {
@@ -81,6 +96,8 @@ const useDashboard = () => {
           setUploadProgress(0);
           clearTimeout(timeout);
         }, 800);
+
+        getData();
       }
     };
 
@@ -90,41 +107,35 @@ const useDashboard = () => {
     };
   };
 
-  const columns: TableProps<TEmployee>["columns"] = useMemo(
+  const columns = useMemo<ColumnDef<TEmployee>[]>(
     () => [
       {
-        title: "Name",
-        dataIndex: "name",
-        key: "name",
+        accessorKey: "name",
+        header: "Name",
       },
       {
-        title: "Age",
-        dataIndex: "age",
-        key: "age",
+        accessorKey: "age",
+        header: "Age",
       },
       {
-        title: "Position",
-        dataIndex: "position",
-        key: "position",
+        accessorKey: "position",
+        header: "Position",
       },
       {
-        title: "Salary",
-        dataIndex: "salary",
-        key: "salary",
-        render: (text) => formatToCurrency(text),
+        accessorKey: "salary",
+        header: "Salary",
+        cell: ({ getValue }) => formatToCurrency(getValue<number>()),
       },
       {
-        title: "Action",
-        key: "action",
-        width: 115,
-        fixed: "right",
-        render: (_, record) => (
+        accessorKey: "action",
+        header: "Action",
+        cell: ({ row }) => (
           <Space size="middle">
             <Tooltip title="Edit Data">
               <CButton
                 btnType="warning"
                 icon={<FaPenToSquare />}
-                onClick={() => onModalEdit(record.id)}
+                onClick={() => onModalEdit(row.original.id)}
               />
             </Tooltip>
 
@@ -132,7 +143,7 @@ const useDashboard = () => {
               <CButton
                 btnType="danger"
                 icon={<FaTrash />}
-                onClick={() => onConfirm(record.id)}
+                onClick={() => onConfirm(row.original.id)}
               />
             </Tooltip>
           </Space>
@@ -142,15 +153,36 @@ const useDashboard = () => {
     []
   );
 
+  const table = useReactTable({
+    data,
+    columns,
+    state: { globalFilter, sorting, pagination },
+
+    onGlobalFilterChange: setGlobalFilter,
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  const parentRef = useRef<HTMLDivElement>(null);
+  const rows = table.getRowModel().rows;
+
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => rowHeight,
+    overscan: rowHeight,
+    initialOffset: 9 * rowHeight,
+  });
+
   const getData = useCallback(() => dispatch(getEmployees()), [dispatch]);
 
-  const onSearch = (value: string) => {
-    const filteredData = data.filter((employee) =>
-      employee.name.toLowerCase().includes(value.toLowerCase())
-    );
-    setData(filteredData);
-  };
-  const onClear = () => setData(employees);
+  const onSearch = (value: string) => setGlobalFilter(value);
+  const onClear = () => setGlobalFilter("");
 
   const onModalEdit = (id: string) => {
     setEditId(id);
@@ -187,13 +219,6 @@ const useDashboard = () => {
   }, [dispatch, getData]);
 
   useEffect(() => {
-    if (!isEmployeesLoading) {
-      setData(employees);
-      setIsDataLoading(false);
-    }
-  }, [isEmployeesLoading, employees]);
-
-  useEffect(() => {
     if (employeeDeleteSuccess) {
       onCancelDelete();
       getData();
@@ -202,11 +227,14 @@ const useDashboard = () => {
   }, [employeeDeleteSuccess, dispatch, getData, onCancelDelete]);
 
   return {
+    pagination,
+    parentRef,
+    table,
+    rows,
+    virtualizer,
     props,
     uploadProgress,
     showProgress,
-    columns,
-    data,
     editId,
     isDataLoading,
     isEmployeeDeleteLoading,

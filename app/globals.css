@@ -43,7 +43,7 @@ body {
 }
 
 .table-striped-rows tr:nth-of-type(even) td {
-  background-color: var(--secondary-color);
+  background-color: var(--secondary-color) !important;
 }
 
 .btn-warning {
