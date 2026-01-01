@@ -29,6 +29,7 @@ const ModalAddDashboard = ({
             Cancel
           </CButton>,
           <CButton
+            data-testid="add-employee-button"
             btnType="primary"
             form="addForm"
             key="submit"

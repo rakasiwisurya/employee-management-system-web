@@ -32,7 +32,11 @@ const Login = () => {
                 <Space.Addon>
                   <FaEnvelope />
                 </Space.Addon>
-                <Input type="email" placeholder="Email" />
+                <Input
+                  data-testid="email-input"
+                  type="email"
+                  placeholder="Email"
+                />
               </Space.Compact>
             </Form.Item>
             <Form.Item<TFormLogin>
@@ -49,12 +53,16 @@ const Login = () => {
                 <Space.Addon>
                   <FaLock />
                 </Space.Addon>
-                <Input.Password placeholder="Password" />
+                <Input.Password
+                  data-testid="password-input"
+                  placeholder="Password"
+                />
               </Space.Compact>
             </Form.Item>
 
             <Form.Item className="mb-0">
               <CButton
+                data-testid="login-button"
                 btnType="primary"
                 htmlType="submit"
                 loading={isLoginLoading}

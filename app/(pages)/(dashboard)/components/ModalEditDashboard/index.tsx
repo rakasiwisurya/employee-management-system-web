@@ -35,6 +35,7 @@ const ModalEditDashboard = ({
                 Cancel
               </CButton>,
               <CButton
+                data-testid="update-employee-button"
                 btnType="primary"
                 form="editForm"
                 key="submit"

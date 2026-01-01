@@ -66,6 +66,7 @@ const Dashboard = () => {
               className="flex! justify-end"
             >
               <CButton
+                data-testid="add-modal-button"
                 btnType="primary"
                 onClick={() => setIsModalAddOpen(true)}
                 className="xs:w-full! md:w-22!"
@@ -95,6 +96,7 @@ const Dashboard = () => {
               lg={{ offset: 10, span: 7 }}
             >
               <Input.Search
+                data-testid="search-input"
                 placeholder="Search"
                 onSearch={onSearch}
                 onClear={onClear}
@@ -118,8 +120,18 @@ const Dashboard = () => {
                       {table.getHeaderGroups().map((headerGroup) => (
                         <tr key={headerGroup.id}>
                           {headerGroup.headers.map((header) => {
+                            const accessorKey =
+                              "accessorKey" in header.column.columnDef
+                                ? header.column.columnDef.accessorKey
+                                : undefined;
+
                             return (
                               <th
+                                data-testid={
+                                  accessorKey === "name"
+                                    ? "name-column-table"
+                                    : undefined
+                                }
                                 key={header.id}
                                 colSpan={header.colSpan}
                                 style={{ width: header.getSize() }}
@@ -201,6 +213,7 @@ const Dashboard = () => {
 
             <div className="mt-3 flex items-center gap-3 text-sm">
               <button
+                data-testid="prev-table-button"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
                 className="rounded border px-3 py-1 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
@@ -208,11 +221,12 @@ const Dashboard = () => {
                 Prev
               </button>
 
-              <span>
+              <span data-testid="page-number">
                 Page {pagination.pageIndex + 1} of {table.getPageCount()}
               </span>
 
               <button
+                data-testid="next-table-button"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
                 className="rounded border px-3 py-1 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"

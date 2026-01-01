@@ -133,6 +133,7 @@ const useDashboard = () => {
           <Space size="middle">
             <Tooltip title="Edit Data">
               <CButton
+                data-testid="edit-modal-button"
                 btnType="warning"
                 icon={<FaPenToSquare />}
                 onClick={() => onModalEdit(row.original.id)}
@@ -141,6 +142,7 @@ const useDashboard = () => {
 
             <Tooltip title="Delete Data">
               <CButton
+                data-testid="delete-modal-button"
                 btnType="danger"
                 icon={<FaTrash />}
                 onClick={() => onConfirm(row.original.id)}
