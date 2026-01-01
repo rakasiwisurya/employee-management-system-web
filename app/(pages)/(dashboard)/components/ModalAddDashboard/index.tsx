@@ -65,7 +65,7 @@ const ModalAddDashboard = ({
               },
             ]}
           >
-            <InputNumber placeholder="Employee Age" />
+            <InputNumber placeholder="Employee Age" className="w-full!" />
           </Form.Item>
 
           <Form.Item<TEmployeeAdd>
@@ -93,7 +93,7 @@ const ModalAddDashboard = ({
               },
             ]}
           >
-            <InputNumber prefix="Rp." placeholder="Employee Salary" />
+            <InputNumber prefix="Rp." className="w-full!" />
           </Form.Item>
         </Form>
       </Modal>

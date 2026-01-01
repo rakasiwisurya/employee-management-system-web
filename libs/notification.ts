@@ -9,8 +9,8 @@ const createNotification = (status: TNotificationStatus) => {
   return (config: TNotificationConfig) => {
     notification[status]({
       ...config,
-      message:
-        config.message ??
+      title:
+        config.title ??
         (status === "error" ? "Failed" : formatCapitalize(status)),
     });
   };

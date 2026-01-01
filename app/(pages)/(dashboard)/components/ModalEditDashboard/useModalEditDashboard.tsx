@@ -8,6 +8,7 @@ import {
 import { TEmployeeEdit } from "@/types/employee";
 import { TUseModalEdit } from "@/types/global";
 import { Form, FormProps } from "antd";
+import dayjs from "dayjs";
 import { useEffect } from "react";
 
 const useModalEditDashboard = ({
@@ -28,6 +29,7 @@ const useModalEditDashboard = ({
   } = useAppSelector((state) => state.employee);
 
   const onSubmit: FormProps<TEmployeeEdit>["onFinish"] = (values) => {
+    values.id = id!;
     dispatch(updateEmployee(values));
   };
 

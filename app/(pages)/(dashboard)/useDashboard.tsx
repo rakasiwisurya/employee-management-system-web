@@ -1,6 +1,8 @@
 import CButton from "@/components/CButton";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { formatToCurrency } from "@/libs/formatter";
+import { notif } from "@/libs/notification";
+import { requestApi } from "@/libs/requestApi";
 import {
   deleteEmployee,
   getEmployees,
@@ -8,7 +10,7 @@ import {
   resetEmployees,
 } from "@/redux/features/employeeSlice";
 import { TEmployee } from "@/types/employee";
-import { Space, TableProps, Tooltip } from "antd";
+import { Space, TableProps, Tooltip, UploadProps } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaPenToSquare, FaTrash } from "react-icons/fa6";
 
@@ -20,6 +22,8 @@ const useDashboard = () => {
   const [isModalDeleteOpen, setIsModalDeleteOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [showProgress, setShowProgress] = useState(false);
 
   const dispatch = useAppDispatch();
 
@@ -30,6 +34,61 @@ const useDashboard = () => {
     isEmployeeDeleteLoading,
     employeeDeleteSuccess,
   } = useAppSelector((state) => state.employee);
+
+  const props: UploadProps = {
+    name: "file",
+    accept: ".csv",
+    showUploadList: false,
+    customRequest: async ({ file }) => {
+      setShowProgress(true);
+
+      const formData = new FormData();
+      formData.append("file", file as File);
+
+      const response = await requestApi({
+        contentType: "formData",
+        method: "post",
+        endpoint: "/imports",
+        body: formData,
+      });
+
+      const jobId = response.data.data.jobId;
+      subscribeProgress(jobId);
+    },
+  };
+
+  const subscribeProgress = (jobId: string) => {
+    const eventSource = new EventSource(
+      `${process.env.NEXT_PUBLIC_BASE_API_URL}/ems/imports/${jobId}/stream`
+    );
+
+    eventSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      const percent = Math.min((data.processed / 5000) * 100, 100);
+
+      setUploadProgress(Math.round(percent));
+
+      if (data.status === "completed") {
+        eventSource.close();
+
+        notif.success({
+          description: `CSV Import Finished, total rows: ${data.total}`,
+        });
+
+        const timeout = setTimeout(() => {
+          setShowProgress(false);
+          setUploadProgress(0);
+          clearTimeout(timeout);
+        }, 800);
+      }
+    };
+
+    eventSource.onerror = () => {
+      eventSource.close();
+      notif.error({ description: "Import failed" });
+    };
+  };
 
   const columns: TableProps<TEmployee>["columns"] = useMemo(
     () => [
@@ -143,6 +202,9 @@ const useDashboard = () => {
   }, [employeeDeleteSuccess, dispatch, getData, onCancelDelete]);
 
   return {
+    props,
+    uploadProgress,
+    showProgress,
     columns,
     data,
     editId,

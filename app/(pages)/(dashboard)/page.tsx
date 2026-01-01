@@ -3,7 +3,17 @@
 import CButton from "@/components/CButton";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import Navbar from "@/components/Navbar";
-import { Col, Divider, Input, Layout, Row, Table, Typography } from "antd";
+import {
+  Col,
+  Divider,
+  Input,
+  Layout,
+  Progress,
+  Row,
+  Table,
+  Typography,
+  Upload,
+} from "antd";
 import { FaPlus } from "react-icons/fa";
 import ModalAddDashboard from "./components/ModalAddDashboard";
 import ModalEditDashboard from "./components/ModalEditDashboard";
@@ -13,6 +23,9 @@ const { Content, Footer } = Layout;
 
 const Dashboard = () => {
   const {
+    props,
+    uploadProgress,
+    showProgress,
     columns,
     data,
     editId,
@@ -59,10 +72,22 @@ const Dashboard = () => {
           </Row>
           <Divider />
           <Row style={{ marginBottom: 20 }}>
+            <Col xs={24} md={10} lg={7}>
+              <Upload {...props}>
+                <CButton btnType="primary">Upload CSV</CButton>
+              </Upload>
+              {showProgress && (
+                <Progress
+                  percent={uploadProgress}
+                  status={uploadProgress >= 100 ? "success" : "active"}
+                  showInfo
+                />
+              )}
+            </Col>
             <Col
               xs={24}
-              md={{ offset: 14, span: 10 }}
-              lg={{ offset: 17, span: 7 }}
+              md={{ offset: 4, span: 10 }}
+              lg={{ offset: 10, span: 7 }}
             >
               <Input.Search
                 placeholder="Search"
@@ -109,7 +134,7 @@ const Dashboard = () => {
           </ModalConfirmation>
         </div>
       </Content>
-      <Footer className="text-center">Indonesia Crypto Network ©2025</Footer>
+      <Footer className="text-center">Employee Management System ©2025</Footer>
     </Layout>
   );
 };
